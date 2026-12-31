@@ -1,0 +1,100 @@
+(() => {
+  const URL_ = 'https://bbaaaiuwhlzufiydwdfz.supabase.co', KEY = 'sb_publishable_cOk3dSZOrU-GCm03rGbqzw_jEP8uPBj';
+  const LOKAL = ['activeTab', 'activeMonth', 'filters', 'theme', 'darkMode'];
+  const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const tulis = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const data = () => JSON.parse(JSON.stringify(state, (k, v) => LOKAL.includes(k) ? undefined : v));
+  const urut = v => Array.isArray(v) ? v.map(urut) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, urut(v[k])])) : v;
+  const sama = (a, b) => JSON.stringify(urut(a)) === JSON.stringify(urut(b));
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const berId = v => Array.isArray(v) && v.every(x => x && x.id !== undefined);
+  // gabung tiga arah: dasar (sinkron terakhir), hp ini, server
+  function gabung(d, l, r, k) {
+    if (sama(l, d)) return r;
+    if (sama(r, d) || sama(l, r)) return l;
+    if (k === 'saldo') return l + r - (d || 0);
+    if (berId(l) && berId(r)) {
+      const peta = a => new Map((a || []).map(x => [x.id, x]));
+      const D = peta(d), L = peta(l), R = peta(r);
+      return [...new Set([...L.keys(), ...R.keys()])].map(id => gabung(D.get(id), L.get(id), R.get(id))).filter(x => x !== undefined);
+    }
+    if (obj(l) && obj(r)) {
+      const hasil = {};
+      for (const key of new Set([...Object.keys(l), ...Object.keys(r)])) {
+        const v = gabung(d?.[key], l[key], r[key], key);
+        if (v !== undefined) hasil[key] = v;
+      }
+      return hasil;
+    }
+    return l === undefined ? r : l;
+  }
+  let sesi = baca('sb_sesi'), sibuk = false;
+  const tombol = document.createElement('button');
+  tombol.type = 'button';
+  tombol.style.cssText = 'position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:#0f766e;color:#fff;font:700 12px system-ui';
+  document.body.appendChild(tombol);
+  const status = t => tombol.textContent = t;
+  async function auth(jenis, isi) {
+    const r = await fetch(`${URL_}/auth/v1/token?grant_type=${jenis}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(isi) });
+    const j = await r.json();
+    if (!r.ok) throw Object.assign(new Error(j.error_description || j.msg || 'Gagal masuk'), { status: r.status });
+    sesi = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
+    tulis('sb_sesi', sesi);
+  }
+  async function api(query, opsi = {}) {
+    const r = await fetch(`${URL_}/rest/v1/dompet${query}`, { ...opsi, cache: 'no-store', headers: { apikey: KEY, Authorization: 'Bearer ' + sesi.at, 'Content-Type': 'application/json', Prefer: 'return=representation' } });
+    if (!r.ok) throw new Error('Server ' + r.status);
+    return r.json();
+  }
+  async function sinkron() {
+    if (!sesi || sibuk) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    sibuk = true;
+    try {
+      if (Date.now() > sesi.exp) await auth('refresh_token', { refresh_token: sesi.rt });
+      const [baris] = await api('?select=data,updated_at');
+      const dasar = baca('sb_dasar'), lokal = data();
+      let hasil = lokal;
+      if (baris && !dasar) {
+        if (!confirm('Data di server akan menggantikan data di HP ini. Lanjutkan?')) { keluar(); return; }
+        tulis('sb_cadangan', lokal);
+        hasil = baris.data;
+      } else if (baris) hasil = gabung(dasar, lokal, baris.data);
+      if (!baris) await api('', { method: 'POST', body: JSON.stringify({ data: hasil }) });
+      else if (!sama(hasil, baris.data)) {
+        const ubah = await api('?updated_at=eq.' + encodeURIComponent(baris.updated_at), { method: 'PATCH', body: JSON.stringify({ data: hasil, updated_at: new Date().toISOString() }) });
+        if (!ubah.length) return; // keduluan HP lain, coba lagi nanti
+      }
+      // gabungkan juga perubahan yang dibuat selama menunggu server
+      const kini = data(), akhir = gabung(lokal, kini, hasil);
+      tulis('sb_dasar', hasil);
+      if (!sama(akhir, kini)) { Object.assign(state, akhir); saveState(); render(); }
+      status('✓ Tersinkron');
+    } catch (e) {
+      if (e.status === 400 || e.status === 401) { keluar(); alert('Sesi berakhir, silakan masuk lagi.'); }
+      else status(navigator.onLine ? '⚠ Gagal sinkron' : 'Offline');
+    } finally { sibuk = false; }
+  }
+  function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); localStorage.removeItem('sb_dasar'); status('Masuk'); }
+  function formMasuk() {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0008;display:grid;place-items:center;padding:20px';
+    const kotak = 'width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid #ccc;font-size:16px;';
+    d.innerHTML = `<div style="background:#fff;color:#111;border-radius:16px;padding:20px;width:100%;max-width:340px"><b>Masuk akun bersama</b>
+      <input type="email" placeholder="Email" style="${kotak}"><input type="password" placeholder="Password" style="${kotak}">
+      <button type="button" style="${kotak}background:#0f766e;color:#fff;font-weight:700">Masuk</button><button type="button" style="${kotak}">Batal</button></div>`;
+    const [email, pass] = d.querySelectorAll('input'), [ok, batal] = d.querySelectorAll('button');
+    batal.onclick = () => d.remove();
+    ok.onclick = async () => {
+      try { await auth('password', { email: email.value.trim(), password: pass.value }); d.remove(); status('Menyinkronkan…'); sinkron(); }
+      catch (e) { alert('Gagal masuk: ' + e.message); }
+    };
+    document.body.appendChild(d);
+  }
+  tombol.onclick = () => sesi ? sinkron() : formMasuk();
+  status(sesi ? 'Menyinkronkan…' : 'Masuk');
+  sinkron();
+  setInterval(sinkron, 10000);
+  addEventListener('online', sinkron);
+  document.addEventListener('visibilitychange', sinkron);
+})();
