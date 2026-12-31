@@ -12,7 +12,7 @@
   function gabung(d, l, r, k) {
     if (sama(l, d)) return r;
     if (sama(r, d) || sama(l, r)) return l;
-    if (k === 'saldo') return l + r - (d || 0);
+    if (k === 'saldo' && d !== undefined) return l + r - (d || 0);
     if (berId(l) && berId(r)) {
       const peta = a => new Map((a || []).map(x => [x.id, x]));
       const D = peta(d), L = peta(l), R = peta(r);
@@ -56,9 +56,8 @@
       const dasar = baca('sb_dasar'), lokal = data();
       let hasil = lokal;
       if (baris && !dasar) {
-        if (!confirm('Data di server akan menggantikan data di HP ini. Lanjutkan?')) { keluar(); return; }
-        tulis('sb_cadangan', lokal);
-        hasil = baris.data;
+        tulis('sb_cadangan_v2', lokal);
+        hasil = gabung(undefined, baris.data, lokal); // gabung: catatan keduanya disimpan
       } else if (baris) hasil = gabung(dasar, lokal, baris.data);
       if (!baris) await api('', { method: 'POST', body: JSON.stringify({ data: hasil }) });
       else if (!sama(hasil, baris.data)) {
@@ -75,7 +74,7 @@
       else status(navigator.onLine ? '⚠ Gagal sinkron' : 'Offline');
     } finally { sibuk = false; }
   }
-  function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); localStorage.removeItem('sb_dasar'); status('Masuk'); }
+  function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); status('Masuk'); }
   function formMasuk() {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0008;display:grid;place-items:center;padding:20px';
@@ -90,6 +89,13 @@
       catch (e) { alert('Gagal masuk: ' + e.message); }
     };
     document.body.appendChild(d);
+  }
+  // pulihkan sekali data yang sempat tertimpa oleh versi sebelumnya
+  const lama = baca('sb_cadangan');
+  if (lama) {
+    Object.assign(state, gabung(undefined, data(), lama));
+    saveState();
+    localStorage.removeItem('sb_cadangan');
   }
   tombol.onclick = () => sesi ? sinkron() : formMasuk();
   status(sesi ? 'Menyinkronkan…' : 'Masuk');
