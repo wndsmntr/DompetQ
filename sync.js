@@ -4,6 +4,7 @@
   const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const tulis = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const data = () => JSON.parse(JSON.stringify(state, (k, v) => LOKAL.includes(k) ? undefined : v));
+  const bawaan = () => JSON.parse(JSON.stringify(createDefaultState(), (k, v) => LOKAL.includes(k) ? undefined : v));
   const urut = v => Array.isArray(v) ? v.map(urut) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, urut(v[k])])) : v;
   const sama = (a, b) => JSON.stringify(urut(a)) === JSON.stringify(urut(b));
   const obj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -56,8 +57,8 @@
       const dasar = baca('sb_dasar'), lokal = data();
       let hasil = lokal;
       if (baris && !dasar) {
-        tulis('sb_cadangan_v2', lokal);
-        hasil = gabung(undefined, baris.data, lokal); // gabung: catatan keduanya disimpan
+        tulis('sb_cadangan_v3', lokal);
+        hasil = gabung(bawaan(), baris.data, lokal); // yang sudah diubah menang atas bawaan
       } else if (baris) hasil = gabung(dasar, lokal, baris.data);
       if (!baris) await api('', { method: 'POST', body: JSON.stringify({ data: hasil }) });
       else if (!sama(hasil, baris.data)) {
@@ -92,12 +93,13 @@
     };
     document.body.appendChild(d);
   }
-  // pulihkan sekali data yang sempat tertimpa oleh versi sebelumnya
-  const lama = baca('sb_cadangan');
-  if (lama) {
-    Object.assign(state, gabung(undefined, data(), lama));
+  // pulihkan sekali salinan yang dibuat sebelum penggabungan versi lama
+  for (const kunci of ['sb_cadangan', 'sb_cadangan_v2']) {
+    const lama = baca(kunci);
+    if (!lama) continue;
+    Object.assign(state, gabung(bawaan(), data(), lama));
     saveState();
-    localStorage.removeItem('sb_cadangan');
+    localStorage.removeItem(kunci);
   }
   tombol.onclick = () => sesi ? sinkron() : formMasuk();
   status(sesi ? 'Menyinkronkan…' : 'Masuk');
