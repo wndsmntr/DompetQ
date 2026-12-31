@@ -68,10 +68,12 @@
       const kini = data(), akhir = gabung(lokal, kini, hasil);
       tulis('sb_dasar', hasil);
       if (!sama(akhir, kini)) { Object.assign(state, akhir); saveState(); render(); }
-      status('✓ Tersinkron');
+      let h = 0;
+      for (const c of JSON.stringify(urut(hasil))) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      status(sama(data(), hasil) ? `✓ ${h.toString(36).slice(-4).toUpperCase()} · ${new Date().toTimeString().slice(0, 5)}` : 'Mengirim…');
     } catch (e) {
       if (e.status === 400 || e.status === 401) { keluar(); alert('Sesi berakhir, silakan masuk lagi.'); }
-      else status(navigator.onLine ? '⚠ Gagal sinkron' : 'Offline');
+      else status(navigator.onLine ? '⚠ Gagal sinkron' : 'Offline, belum sinkron');
     } finally { sibuk = false; }
   }
   function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); status('Masuk'); }
@@ -100,7 +102,23 @@
   tombol.onclick = () => sesi ? sinkron() : formMasuk();
   status(sesi ? 'Menyinkronkan…' : 'Masuk');
   sinkron();
-  setInterval(sinkron, 10000);
+  setInterval(sinkron, 5000);
   addEventListener('online', sinkron);
   document.addEventListener('visibilitychange', sinkron);
 })();
+
+// tanya pemilik HP saat aplikasi dibuka pertama kali
+if (!localStorage.getItem('dompet_siapa')) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:70;background:#0f766e;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font:700 20px system-ui';
+  d.innerHTML = '<div>Siapa yang memakai HP ini?</div>';
+  for (const nama of ['Suami', 'Istri']) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = nama;
+    b.style.cssText = 'min-width:240px;padding:18px;border-radius:16px;background:#fff;color:#0f766e;font:800 18px system-ui';
+    b.onclick = () => { localStorage.setItem('dompet_siapa', nama); d.remove(); if (typeof render === 'function') render(); };
+    d.appendChild(b);
+  }
+  document.body.appendChild(d);
+}

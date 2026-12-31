@@ -1030,6 +1030,8 @@
               <p class="text-xs text-slate-400 text-center py-6 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">Belum ada catatan pengeluaran harian di bulan ini.</p>
             ` : `
               <div class="space-y-2">
+                ${['Suami', 'Istri'].map(n => `<p class="flex justify-between text-sm"><span>${n}</span><strong>${formatRp(bucket.logs.filter(l => l.oleh === n).reduce((a, l) => a + Number(l.amount || 0), 0))}</strong></p>`).join('')}
+                <button type="button" id="btn-hp-siapa" class="w-full min-h-[40px] rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">HP ini milik: ${localStorage.getItem('dompet_siapa') || 'belum dipilih'} (ketuk untuk ganti)</button>
                 ${bucket.logs.map(l => {
                   const pos = sum.allItems.find(i => i.id === l.itemId);
                   return `
@@ -1037,6 +1039,7 @@
                       <div class="min-w-0">
                         <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${l.note || (pos ? pos.name : 'Pengeluaran')}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">${l.date} • ${pos ? pos.name : '-'}</p>
+                        <button type="button" data-oleh="${l.id}" class="btn-oleh mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">${l.oleh || 'Tandai siapa'}</button>
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
                         <span class="text-xs sm:text-sm font-extrabold tabular-nums text-rose-600 dark:text-rose-400">-${formatRp(l.amount)}</span>
@@ -1132,7 +1135,7 @@
         const t = new Date();
         let date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
         if (!date.startsWith(state.activeMonth)) date = state.activeMonth + '-01';
-        getCurrentMonthBucket().logs.unshift({ id: 'l_' + Date.now(), date, itemId: b.dataset.pakai, amount, note: '' });
+        getCurrentMonthBucket().logs.unshift({ id: 'l_' + Date.now(), date, itemId: b.dataset.pakai, amount, note: '', oleh: siapaSaya() });
         saveState();
         render();
         showToast('Pemakaian dicatat');
@@ -1269,7 +1272,26 @@
       showToast('Ringkasan disalin untuk WhatsApp!');
     }
 
+    function siapaSaya() {
+      let v = localStorage.getItem('dompet_siapa');
+      if (!v) {
+        v = confirm('HP ini milik siapa?\nOK = Suami, Batal = Istri') ? 'Suami' : 'Istri';
+        localStorage.setItem('dompet_siapa', v);
+      }
+      return v;
+    }
+
     function bindCatatan() {
+      document.getElementById('btn-hp-siapa')?.addEventListener('click', () => {
+        localStorage.setItem('dompet_siapa', localStorage.getItem('dompet_siapa') === 'Suami' ? 'Istri' : 'Suami');
+        render();
+      });
+      document.querySelectorAll('.btn-oleh').forEach(b => b.addEventListener('click', () => {
+        const l = getCurrentMonthBucket().logs.find(x => x.id === b.dataset.oleh);
+        l.oleh = l.oleh === 'Suami' ? 'Istri' : 'Suami';
+        saveState();
+        render();
+      }));
       document.getElementById('btn-save-log')?.addEventListener('click', () => {
         const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
         const itemId = document.getElementById('log-item').value;
@@ -1280,7 +1302,7 @@
           return;
         }
         const bucket = getCurrentMonthBucket();
-        bucket.logs.unshift({ id: 'l_' + Date.now(), date, itemId, amount, note });
+        bucket.logs.unshift({ id: 'l_' + Date.now(), date, itemId, amount, note, oleh: siapaSaya() });
         saveState();
         render();
         showToast('Pengeluaran harian dicatat');
