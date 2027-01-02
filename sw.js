@@ -1,4 +1,4 @@
-const C='dompet-v15',F=['./','index.html','sync.js','peringatan.js','manifest.json','icon-192.png','icon-512.png'],X=["https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap", "https://cdn.tailwindcss.com", "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"];
+const C='dompet-v15',F=['./','index.html','sync.js','peringatan.js','ai-catat.js','manifest.json','icon-192.png','icon-512.png'],X=["https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap", "https://cdn.tailwindcss.com", "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{
 await c.addAll(F.map(u=>new Request(u,{cache:'reload'})));
 await Promise.all(X.map(async u=>c.put(u,await fetch(u,{mode:'no-cors'}))));
