@@ -466,13 +466,25 @@
         <div class="flex flex-wrap gap-2">${tombol('setor', 'Setor', 'bg-emerald-600 text-white')}${tombol('tarik', 'Tarik', 'bg-slate-100 dark:bg-slate-800')}${id === 'darurat' ? '' : tombol('hapus', 'Hapus', 'text-rose-600')}</div>
       </div>`;
     }
+    // dihitung dari pos, jadi ikut berubah jika catatan dihapus atau centang dibatalkan
+    function daruratOtomatis() {
+      let total = 0;
+      for (const item of state.items.filter(i => /dana darurat/i.test(i.name))) {
+        for (const bulan of Object.values(state.monthData || {})) {
+          const dicatat = (bulan.logs || []).filter(l => l.itemId === item.id).reduce((a, l) => a + Number(l.amount || 0), 0);
+          total += bulan.paid?.[item.id] ? Math.max(dicatat, item.amount) : dicatat;
+        }
+      }
+      return total;
+    }
+
     function renderTabungan(sum) {
-      const d = dataDarurat(), target = sum.totalWajib * d.bulan, kurang = Math.max(0, target - d.saldo);
+      const d = dataDarurat(), target = sum.totalWajib * d.bulan, otomatis = daruratOtomatis(), ada = d.saldo + otomatis, kurang = Math.max(0, target - ada);
       const bersih = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
       return `<div class="space-y-4">
         <label class="block text-sm font-bold">Target dana darurat
           <select id="sel-bulan" class="mt-1 w-full min-h-[44px] rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-3">${[3, 6, 9, 12].map(n => `<option value="${n}" ${n === d.bulan ? 'selected' : ''}>${n} bulan pengeluaran wajib</option>`).join('')}</select></label>
-        ${kartuDana('Dana Darurat', d.saldo, target, 'darurat', kurang ? 'Kurang ' + formatRp(kurang) + '.' : 'Target tercapai.')}
+        ${kartuDana('Dana Darurat', ada, target, 'darurat', (kurang ? 'Kurang ' + formatRp(kurang) + '.' : 'Target tercapai.') + ' Otomatis dari pos: ' + formatRp(otomatis) + '.')}
         <h2 class="text-base font-bold pt-2">Tabungan</h2>
         ${dataTabungan().map(t => kartuDana(bersih(t.nama), t.saldo, t.target, t.id, t.saldo >= t.target ? 'Target tercapai.' : 'Kurang ' + formatRp(t.target - t.saldo) + '.')).join('') || '<p class="text-sm text-slate-500">Belum ada tabungan. Buat yang pertama di bawah.</p>'}
         <button type="button" id="btn-baru" class="w-full min-h-[46px] rounded-xl bg-emerald-600 text-white text-sm font-bold">Buat tabungan baru</button>
@@ -499,7 +511,7 @@
         const t = id === 'darurat' ? dataDarurat() : dataTabungan().find(x => x.id === id);
         const n = mintaAngka(aksi === 'setor' ? 'Jumlah setoran (Rp)' : 'Jumlah penarikan (Rp)');
         if (!n) return;
-        if (aksi === 'tarik' && n > t.saldo) return showToast('Saldo tidak cukup');
+        if (aksi === 'tarik' && n > t.saldo + (id === 'darurat' ? daruratOtomatis() : 0)) return showToast('Saldo tidak cukup');
         t.saldo += aksi === 'setor' ? n : -n;
         simpanDana();
       }));
@@ -1492,6 +1504,7 @@
     });
   </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script src="peringatan.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>

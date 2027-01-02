@@ -77,16 +77,15 @@
       else status(navigator.onLine ? '⚠ Gagal sinkron' : 'Offline, belum sinkron');
     } finally { sibuk = false; }
   }
-  function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); status('Masuk'); }
+  function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); status('Masuk'); formMasuk(); }
   function formMasuk() {
     const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0008;display:grid;place-items:center;padding:20px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0f766e;display:grid;place-items:center;padding:20px';
     const kotak = 'width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid #ccc;font-size:16px;';
-    d.innerHTML = `<div style="background:#fff;color:#111;border-radius:16px;padding:20px;width:100%;max-width:340px"><b>Masuk akun bersama</b>
+    d.innerHTML = `<div style="background:#fff;color:#111;border-radius:16px;padding:20px;width:100%;max-width:340px"><b>Masuk ke Dompet Kontrakan</b>
       <input type="email" placeholder="Email" style="${kotak}"><input type="password" placeholder="Password" style="${kotak}">
-      <button type="button" style="${kotak}background:#0f766e;color:#fff;font-weight:700">Masuk</button><button type="button" style="${kotak}">Batal</button></div>`;
-    const [email, pass] = d.querySelectorAll('input'), [ok, batal] = d.querySelectorAll('button');
-    batal.onclick = () => d.remove();
+      <button type="button" style="${kotak}background:#0f766e;color:#fff;font-weight:700">Masuk</button></div>`;
+    const [email, pass] = d.querySelectorAll('input'), [ok] = d.querySelectorAll('button');
     ok.onclick = async () => {
       try { await auth('password', { email: email.value.trim(), password: pass.value }); d.remove(); status('Menyinkronkan…'); sinkron(); }
       catch (e) { alert('Gagal masuk: ' + e.message); }
@@ -101,6 +100,13 @@
     saveState();
     localStorage.removeItem(kunci);
   }
+  const logout = document.createElement('button');
+  logout.type = 'button';
+  logout.textContent = 'Keluar';
+  logout.style.cssText = 'position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:#475569;color:#fff;font:700 12px system-ui';
+  logout.onclick = () => { if (sesi && confirm('Keluar dari akun?')) keluar(); };
+  document.body.appendChild(logout);
+  if (!sesi) formMasuk();
   tombol.onclick = () => sesi ? sinkron() : formMasuk();
   status(sesi ? 'Menyinkronkan…' : 'Masuk');
   sinkron();
