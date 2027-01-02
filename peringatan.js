@@ -11,7 +11,7 @@ render = function () {
   if (!daftar.length) return;
   const kotak = document.createElement('div');
   kotak.setAttribute('role', 'alert');
-  kotak.style.cssText = 'background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:13px';
+  kotak.style.cssText = 'background:rgba(254,243,199,0.68);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);color:#78350f;border:1px solid rgba(245,158,11,0.45);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),0 10px 28px -10px rgba(245,158,11,0.22);border-radius:20px;padding:14px 16px;margin-bottom:14px;font-size:13px';
   const judul = document.createElement('b');
   judul.textContent = '⚠️ Perhatikan anggaran';
   kotak.appendChild(judul);

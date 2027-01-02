@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dompet Kontrakan — Pengelola Biaya Rumah Tangga</title>
+  <title>DompetQ — Pengelola Biaya Rumah Tangga</title>
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,118 +28,219 @@
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    :root {
+      --lg-bg: rgba(255, 255, 255, 0.62);
+      --lg-bg-strong: rgba(255, 255, 255, 0.78);
+      --lg-bg-subtle: rgba(255, 255, 255, 0.44);
+      --lg-border: rgba(255, 255, 255, 0.72);
+      --lg-border-soft: rgba(15, 23, 42, 0.08);
+      --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --lg-shadow: 0 10px 32px -10px rgba(15, 23, 42, 0.1), 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+      --lg-shadow-float: 0 16px 40px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+      --lg-input-bg: rgba(255, 255, 255, 0.58);
+    }
+    html.dark {
+      --lg-bg: rgba(15, 23, 42, 0.58);
+      --lg-bg-strong: rgba(15, 23, 42, 0.78);
+      --lg-bg-subtle: rgba(30, 41, 59, 0.46);
+      --lg-border: rgba(255, 255, 255, 0.14);
+      --lg-border-soft: rgba(255, 255, 255, 0.09);
+      --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.48), 0 2px 8px -2px rgba(0, 0, 0, 0.25);
+      --lg-shadow-float: 0 20px 44px -12px rgba(0, 0, 0, 0.62), 0 4px 14px -2px rgba(0, 0, 0, 0.35);
+      --lg-input-bg: rgba(15, 23, 42, 0.52);
+    }
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
+      background-color: #ebf3f1;
+    }
+    html.dark body {
+      background-color: #071018;
+    }
+    /* Ambient light backdrop for glass refraction */
+    .lg-ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(62% 50% at 12% 8%, rgba(16, 185, 129, 0.22), transparent 70%),
+        radial-gradient(55% 48% at 88% 14%, rgba(14, 165, 233, 0.18), transparent 70%),
+        radial-gradient(65% 55% at 50% 92%, rgba(20, 184, 166, 0.18), transparent 72%),
+        linear-gradient(160deg, #eff6f4 0%, #e4f0ee 50%, #ebf2f7 100%);
+    }
+    html.dark .lg-ambient {
+      background:
+        radial-gradient(60% 48% at 14% 10%, rgba(16, 185, 129, 0.2), transparent 70%),
+        radial-gradient(54% 46% at 88% 18%, rgba(14, 165, 233, 0.16), transparent 70%),
+        radial-gradient(65% 55% at 50% 94%, rgba(13, 148, 136, 0.16), transparent 72%),
+        linear-gradient(165deg, #060d14 0%, #091520 55%, #071018 100%);
+    }
+    .lg-glass {
+      background: var(--lg-bg);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-highlight), var(--lg-shadow);
+    }
+    .lg-glass-float {
+      background: var(--lg-bg-strong);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+    }
+    /* Apply Liquid Glass to cards, inputs, and modals inside #app-root */
+    #app-root .bg-white.rounded-2xl,
+    #app-root .bg-white.rounded-xl,
+    #app-root button.bg-white.rounded-2xl,
+    #modal-item > div,
+    #modal-confirm > div {
+      background: var(--lg-bg) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border-color: var(--lg-border) !important;
+      box-shadow: var(--lg-highlight), var(--lg-shadow) !important;
+    }
+    #app-root input:not([type="checkbox"]):not([type="file"]),
+    #app-root select,
+    #modal-item input:not([type="checkbox"]),
+    #modal-item select {
+      background: var(--lg-input-bg) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      backdrop-filter: blur(12px) saturate(150%);
+      border-color: var(--lg-border-soft) !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    #app-root .btn-goto-pocket {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    #app-root .btn-goto-pocket:hover {
+      transform: translateY(-2px);
+      border-color: rgba(16, 185, 129, 0.55) !important;
+    }
+    #app-root .btn-goto-pocket:active {
+      transform: scale(0.985);
+    }
+    /* Hero Liquid Glass tint */
+    .lg-hero {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.86) 0%, rgba(13, 148, 136, 0.84) 55%, rgba(6, 95, 70, 0.9) 100%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 18px 40px -14px rgba(5, 150, 105, 0.42);
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .pb-safe { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade-up { animation: fadeUp 0.2s ease-out forwards; }
+    .animate-fade-up { animation: fadeUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
-<body class="bg-[#f8fafc] text-slate-900 dark:bg-[#0f172a] dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <div class="lg-ambient" aria-hidden="true"></div>
 
-  <!-- HEADER ATAS -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+  <!-- HEADER ATAS (LIQUID GLASS) -->
+  <header class="sticky top-0 z-30 pt-2.5 px-3 sm:px-4">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-4 h-14 sm:h-16 rounded-2xl lg-glass flex items-center justify-between gap-2">
       <!-- Brand -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/90 to-teal-600/90 flex items-center justify-center text-white shadow-sm border border-white/30 shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 4l9 6.5V19a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 19v-8.5z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 20.5V14h6v6.5"/>
           </svg>
         </div>
         <div class="truncate">
-          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Dompet Kontrakan</h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">Biaya Rumah Tangga & Kantong Uang</p>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">DompetQ</h1>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300/80 truncate hidden sm:block">Biaya Rumah Tangga & Kantong Uang</p>
         </div>
       </div>
 
       <!-- Desktop Tabs -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" aria-label="Navigasi Desktop">
-        <button data-tab="ringkasan" class="nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all"></button>
-        <button data-tab="pos" class="nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all"></button>
-        <button data-tab="kantong" class="nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all"></button>
-        <button data-tab="tabungan" class="nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all"></button>
-        <button data-tab="catatan" class="nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all"></button>
+      <nav class="hidden md:flex items-center gap-1 bg-white/40 dark:bg-slate-800/45 border border-white/50 dark:border-white/10 p-1 rounded-full backdrop-blur-md" aria-label="Navigasi Desktop">
+        <button data-tab="ringkasan" class="nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all"></button>
+        <button data-tab="pos" class="nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all"></button>
+        <button data-tab="kantong" class="nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all"></button>
+        <button data-tab="tabungan" class="nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all"></button>
+        <button data-tab="catatan" class="nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all"></button>
       </nav>
 
       <!-- Pemilih Bulan & Theme Toggle -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200/80 dark:border-slate-700">
-          <button id="btn-prev-month" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors" title="Bulan sebelumnya">
+        <div class="flex items-center bg-white/45 dark:bg-slate-800/50 rounded-full p-0.5 border border-white/60 dark:border-white/10 backdrop-blur-md">
+          <button id="btn-prev-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 transition-colors" title="Bulan sebelumnya">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
           <span id="label-active-month" class="px-1.5 sm:px-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap min-w-[88px] sm:min-w-[100px] text-center">Januari 2027</span>
-          <button id="btn-next-month" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors" title="Bulan berikutnya">
+          <button id="btn-next-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 transition-colors" title="Bulan berikutnya">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
 
-        <button id="btn-theme-toggle" type="button" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors" title="Mode Terang / Gelap">
+        <button id="btn-theme-toggle" type="button" class="w-9 h-9 rounded-full border border-white/60 dark:border-white/10 bg-white/45 dark:bg-slate-800/50 backdrop-blur-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white/75 dark:hover:bg-white/10 transition-colors" title="Mode Terang / Gelap">
         </button>
       </div>
     </div>
   </header>
 
   <!-- KONTEN UTAMA -->
-  <main id="app-root" class="max-w-5xl mx-auto px-4 pt-5 pb-28 md:pb-12 animate-fade-up"></main>
+  <main id="app-root" class="max-w-5xl mx-auto px-4 pt-4 pb-32 md:pb-12 animate-fade-up"></main>
 
-  <!-- BOTTOM NAVIGATION (MOBILE) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe" aria-label="Navigasi Mobile">
-    <div class="grid grid-cols-5 h-16 max-w-md mx-auto">
-      <button data-tab="ringkasan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"></button>
-      <button data-tab="pos" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"></button>
-      <button data-tab="kantong" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"></button>
-      <button data-tab="tabungan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"></button>
-      <button data-tab="catatan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"></button>
+  <!-- BOTTOM NAVIGATION (MOBILE FLOATING LIQUID GLASS DOCK) -->
+  <nav class="md:hidden fixed bottom-2.5 left-3 right-3 z-30 rounded-[26px] lg-glass-float pb-safe" aria-label="Navigasi Mobile">
+    <div class="grid grid-cols-5 h-15 py-1.5 px-1.5 max-w-md mx-auto">
+      <button data-tab="ringkasan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-all rounded-2xl"></button>
+      <button data-tab="pos" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-all rounded-2xl"></button>
+      <button data-tab="kantong" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-all rounded-2xl"></button>
+      <button data-tab="tabungan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-all rounded-2xl"></button>
+      <button data-tab="catatan" class="nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-all rounded-2xl"></button>
     </div>
   </nav>
 
   <!-- MODAL: TAMBAH / EDIT POS BIAYA -->
-  <div id="modal-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-up max-h-[90vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+  <div id="modal-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 backdrop-blur-md p-4">
+    <div class="rounded-3xl w-full max-w-md overflow-hidden animate-fade-up max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between shrink-0">
         <h3 id="modal-item-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Pos Biaya</h3>
-        <button id="btn-close-item-modal" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button id="btn-close-item-modal" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-black/5 dark:hover:bg-white/10">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="p-5 space-y-3.5 overflow-y-auto">
         <input type="hidden" id="edit-item-id" />
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Nama Pos</label>
-          <input id="edit-item-name" type="text" placeholder="Contoh: Kontrakan Baru" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pos</label>
+          <input id="edit-item-name" type="text" placeholder="Contoh: Kontrakan Baru" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Nominal Anggaran (Rp)</label>
-            <input id="edit-item-amount" type="number" min="0" step="5000" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold tabular-nums outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nominal Anggaran (Rp)</label>
+            <input id="edit-item-amount" type="number" min="0" step="5000" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold tabular-nums outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Kantong Dana</label>
-            <select id="edit-item-pocket" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kantong Dana</label>
+            <select id="edit-item-pocket" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></select>
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Kategori</label>
-          <select id="edit-item-category" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kategori</label>
+          <select id="edit-item-category" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Catatan (Opsional)</label>
-          <input id="edit-item-note" type="text" placeholder="Contoh: Orang tua istri" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan (Opsional)</label>
+          <input id="edit-item-note" type="text" placeholder="Contoh: Orang tua istri" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div class="flex flex-wrap gap-4 pt-1">
           <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -152,28 +253,28 @@
           </label>
         </div>
       </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0 bg-slate-50/60 dark:bg-slate-900">
-        <button id="btn-cancel-item-modal" type="button" class="min-h-[40px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200">Batal</button>
-        <button id="btn-save-item-modal" type="button" class="min-h-[40px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold text-white">Simpan</button>
+      <div class="px-5 py-3.5 border-t border-slate-900/10 dark:border-white/10 flex items-center justify-end gap-2 shrink-0 bg-white/30 dark:bg-slate-900/30">
+        <button id="btn-cancel-item-modal" type="button" class="min-h-[40px] px-4 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/50 dark:bg-white/5 text-sm font-semibold text-slate-700 dark:text-slate-200">Batal</button>
+        <button id="btn-save-item-modal" type="button" class="min-h-[40px] px-5 rounded-xl bg-emerald-600/95 hover:bg-emerald-600 text-sm font-semibold text-white shadow-sm">Simpan</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: KONFIRMASI AMAN -->
-  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm shadow-2xl p-5 animate-fade-up">
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 backdrop-blur-md p-4">
+    <div class="rounded-3xl w-full max-w-sm p-5 animate-fade-up">
       <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white mb-2">Konfirmasi</h3>
       <p id="confirm-msg" class="text-sm text-slate-600 dark:text-slate-300 mb-5"></p>
       <div class="flex justify-end gap-2">
-        <button id="btn-confirm-cancel" type="button" class="min-h-[40px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200">Batal</button>
-        <button id="btn-confirm-ok" type="button" class="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">Ya, Lanjutkan</button>
+        <button id="btn-confirm-cancel" type="button" class="min-h-[40px] px-4 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/50 dark:bg-white/5 text-sm font-semibold text-slate-700 dark:text-slate-200">Batal</button>
+        <button id="btn-confirm-ok" type="button" class="min-h-[40px] px-4 rounded-xl bg-rose-600/95 hover:bg-rose-600 text-sm font-semibold text-white shadow-sm">Ya, Lanjutkan</button>
       </div>
     </div>
   </div>
 
   <!-- TOAST -->
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
-    <div id="toast-box" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap"></div>
+    <div id="toast-box" class="px-4 py-2.5 rounded-full lg-glass-float text-slate-900 dark:text-white text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap"></div>
   </div>
 
   <script>
@@ -523,15 +624,15 @@
         const cfg = NAV_CONFIG.find(n => n.id === btn.dataset.tab);
         btn.textContent = cfg.label === 'Catatan & Data' ? 'Catatan' : cfg.label;
         btn.className = btn.dataset.tab === state.activeTab
-          ? 'nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-bold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs transition-all'
-          : 'nav-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+          ? 'nav-desktop px-3.5 py-1.5 rounded-full text-sm font-bold bg-white/85 dark:bg-white/15 text-emerald-700 dark:text-emerald-300 shadow-xs border border-white/70 dark:border-white/15 transition-all'
+          : 'nav-desktop px-3.5 py-1.5 rounded-full text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
       });
       document.querySelectorAll('.nav-mobile').forEach(btn => {
         const cfg = NAV_CONFIG.find(n => n.id === btn.dataset.tab);
         btn.innerHTML = `${cfg.icon}<span>${cfg.id === 'catatan' ? 'Catatan' : cfg.label}</span>`;
         btn.className = btn.dataset.tab === state.activeTab
-          ? 'nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400'
-          : 'nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+          ? 'nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold rounded-2xl bg-emerald-500/15 dark:bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 transition-all'
+          : 'nav-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold rounded-2xl text-slate-600 dark:text-slate-400 transition-all';
       });
     }
 
@@ -554,7 +655,7 @@
       return `
         <div class="space-y-4">
           <!-- HERO SUMMARY CARD -->
-          <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 sm:p-6 shadow-md">
+          <div class="lg-hero rounded-3xl text-white p-5 sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p class="text-xs font-semibold text-emerald-100 uppercase tracking-wider">Total Pengeluaran Aktif • ${formatMonthLabel(state.activeMonth)}</p>
@@ -1253,7 +1354,7 @@
       document.getElementById('btn-copy-wa')?.addEventListener('click', () => {
         const bucket = getCurrentMonthBucket();
         const lines = [
-          `*RINGKASAN DOMPET KONTRAKAN — ${formatMonthLabel(state.activeMonth).toUpperCase()}*`,
+          `*RINGKASAN DOMPETQ — ${formatMonthLabel(state.activeMonth).toUpperCase()}*`,
           `Total Anggaran Aktif: *${formatRp(sum.totalActive)}*`,
           `Sudah Dibayar: ${formatRp(sum.totalPaid)} | Sisa: ${formatRp(sum.totalUnpaid)}`,
           ``,

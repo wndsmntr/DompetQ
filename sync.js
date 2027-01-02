@@ -32,7 +32,7 @@
   let sesi = baca('sb_sesi'), sibuk = false;
   const tombol = document.createElement('button');
   tombol.type = 'button';
-  tombol.style.cssText = 'position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:#0f766e;color:#fff;font:700 12px system-ui';
+  tombol.style.cssText = 'position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:rgba(15,118,110,0.78);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,0.38);box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 8px 24px -6px rgba(15,118,110,0.45);color:#fff;font:700 12px system-ui';
   document.body.appendChild(tombol);
   const status = t => tombol.textContent = t;
   async function auth(jenis, isi) {
@@ -80,11 +80,11 @@
   function keluar() { sesi = null; localStorage.removeItem('sb_sesi'); status('Masuk'); formMasuk(); }
   function formMasuk() {
     const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0f766e;display:grid;place-items:center;padding:20px';
-    const kotak = 'width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid #ccc;font-size:16px;';
-    d.innerHTML = `<div style="background:#fff;color:#111;border-radius:16px;padding:20px;width:100%;max-width:340px"><b>Masuk ke Dompet Kontrakan</b>
+    d.style.cssText = 'position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 20% 20%,rgba(16,185,129,0.55),rgba(15,118,110,0.88));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:grid;place-items:center;padding:20px';
+    const kotak = 'width:100%;padding:12px 14px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.75);font-size:16px;outline:none;';
+    d.innerHTML = `<div style="background:rgba(255,255,255,0.78);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,0.8);box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 24px 48px -12px rgba(0,0,0,0.28);color:#0f172a;border-radius:24px;padding:24px;width:100%;max-width:340px"><b style="font-size:17px">Masuk ke DompetQ</b>
       <input type="email" placeholder="Email" style="${kotak}"><input type="password" placeholder="Password" style="${kotak}">
-      <button type="button" style="${kotak}background:#0f766e;color:#fff;font-weight:700">Masuk</button></div>`;
+      <button type="button" style="${kotak}background:rgba(15,118,110,0.92);color:#fff;font-weight:700;border-color:rgba(255,255,255,0.35);cursor:pointer">Masuk</button></div>`;
     const [email, pass] = d.querySelectorAll('input'), [ok] = d.querySelectorAll('button');
     ok.onclick = async () => {
       try { await auth('password', { email: email.value.trim(), password: pass.value }); d.remove(); status('Menyinkronkan…'); sinkron(); }
@@ -103,7 +103,7 @@
   const logout = document.createElement('button');
   logout.type = 'button';
   logout.textContent = 'Keluar';
-  logout.style.cssText = 'position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:#475569;color:#fff;font:700 12px system-ui';
+  logout.style.cssText = 'position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;padding:8px 14px;border-radius:99px;background:rgba(71,85,105,0.72);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,0.28);box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 8px 24px -6px rgba(15,23,42,0.3);color:#fff;font:700 12px system-ui';
   logout.onclick = () => { if (sesi && confirm('Keluar dari akun?')) keluar(); };
   document.body.appendChild(logout);
   if (!sesi) formMasuk();
@@ -118,13 +118,13 @@
 // tanya pemilik HP saat aplikasi dibuka pertama kali
 if (!localStorage.getItem('dompet_siapa')) {
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;inset:0;z-index:70;background:#0f766e;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font:700 20px system-ui';
+  d.style.cssText = 'position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 20% 20%,rgba(16,185,129,0.55),rgba(15,118,110,0.9));-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);display:grid;place-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font:700 20px system-ui';
   d.innerHTML = '<div>Siapa yang memakai HP ini?</div>';
   for (const nama of ['Suami', 'Istri']) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = nama;
-    b.style.cssText = 'min-width:240px;padding:18px;border-radius:16px;background:#fff;color:#0f766e;font:800 18px system-ui';
+    b.style.cssText = 'min-width:240px;padding:18px;border-radius:20px;background:rgba(255,255,255,0.84);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.9);box-shadow:inset 0 1px 0 #fff,0 14px 32px -8px rgba(0,0,0,0.22);color:#0f766e;font:800 18px system-ui;cursor:pointer';
     b.onclick = () => { localStorage.setItem('dompet_siapa', nama); d.remove(); if (typeof render === 'function') render(); };
     d.appendChild(b);
   }
